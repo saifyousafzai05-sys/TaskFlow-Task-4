@@ -5,25 +5,39 @@ import { Server } from "socket.io";
 
 const app = express();
 const httpServer = createServer(app);
+
+const allowedOrigin = process.env.CLIENT_URL || "*";
+
 const io = new Server(httpServer, {
-  cors: { origin: process.env.CLIENT_URL || "http://localhost:5173", methods: ["GET", "POST"] }
+  cors: {
+    origin: allowedOrigin,
+    methods: ["GET", "POST", "PATCH"]
+  }
 });
 
-app.use(cors({ origin: process.env.CLIENT_URL || "http://localhost:5173" }));
+app.use(cors({ origin: allowedOrigin }));
 app.use(express.json());
 
 let orders = [
   {
-    id: 1, customer: "Ali Khan", status: "Preparing", timestamp: "2026-11-15 09:00:00",
-    items: ["Chicken Burger", "Fries", "Cola"], total: 1250,
+    id: 1,
+    customer: "Ali Khan",
+    status: "Preparing",
+    timestamp: "2026-11-15 09:00:00",
+    items: ["Chicken Burger", "Fries", "Cola"],
+    total: 1250,
     history: [
       { status: "Pending", time: "2026-11-15 08:50:00", note: "Order received" },
       { status: "Preparing", time: "2026-11-15 09:00:00", note: "Kitchen started preparing your order" }
     ]
   },
   {
-    id: 2, customer: "Ahmed Raza", status: "Ready", timestamp: "2026-11-15 09:05:00",
-    items: ["Beef Burger", "Lemonade"], total: 980,
+    id: 2,
+    customer: "Ahmed Raza",
+    status: "Ready",
+    timestamp: "2026-11-15 09:05:00",
+    items: ["Beef Burger", "Lemonade"],
+    total: 980,
     history: [
       { status: "Pending", time: "2026-11-15 08:55:00", note: "Order received" },
       { status: "Preparing", time: "2026-11-15 09:00:00", note: "Kitchen started preparing your order" },
@@ -31,8 +45,12 @@ let orders = [
     ]
   },
   {
-    id: 3, customer: "Sara Ahmed", status: "Delivered", timestamp: "2026-11-15 09:10:00",
-    items: ["Pizza", "Garlic Bread"], total: 1850,
+    id: 3,
+    customer: "Sara Ahmed",
+    status: "Delivered",
+    timestamp: "2026-11-15 09:10:00",
+    items: ["Pizza", "Garlic Bread"],
+    total: 1850,
     history: [
       { status: "Pending", time: "2026-11-15 08:45:00", note: "Order received" },
       { status: "Preparing", time: "2026-11-15 08:55:00", note: "Kitchen started preparing your order" },
@@ -41,15 +59,27 @@ let orders = [
     ]
   },
   {
-    id: 4, customer: "Usman Malik", status: "Pending", timestamp: "2026-11-15 09:15:00",
-    items: ["Club Sandwich", "Water"], total: 760,
-    history: [{ status: "Pending", time: "2026-11-15 09:15:00", note: "Order received" }]
+    id: 4,
+    customer: "Usman Malik",
+    status: "Pending",
+    timestamp: "2026-11-15 09:15:00",
+    items: ["Club Sandwich", "Water"],
+    total: 760,
+    history: [
+      { status: "Pending", time: "2026-11-15 09:15:00", note: "Order received" }
+    ]
   }
 ];
 
 const validStatuses = ["Pending", "Preparing", "Ready", "Delivered"];
 
-app.get("/health", (_req, res) => res.json({ status: "ok" }));
+app.get("/", (_req, res) => {
+  res.json({ message: "TaskFlow API is running" });
+});
+
+app.get("/health", (_req, res) => {
+  res.json({ status: "ok" });
+});
 
 // GET /orders?search=ali&status=Preparing
 app.get("/orders", (req, res) => {
@@ -57,9 +87,13 @@ app.get("/orders", (req, res) => {
   const status = String(req.query.status || "").trim().toLowerCase();
 
   const filteredOrders = orders.filter((order) => {
-    const matchesSearch = !search || order.customer.toLowerCase().includes(search) ||
-      String(order.id).includes(search) || order.status.toLowerCase().includes(search);
-    const matchesStatus = !status || status === "all" || order.status.toLowerCase() === status;
+    const matchesSearch =
+      !search ||
+      order.customer.toLowerCase().includes(search) ||
+      String(order.id).includes(search) ||
+      order.status.toLowerCase().includes(search);
+    const matchesStatus =
+      !status || status === "all" || order.status.toLowerCase() === status;
     return matchesSearch && matchesStatus;
   });
 
@@ -102,4 +136,6 @@ io.on("connection", (socket) => {
 });
 
 const PORT = process.env.PORT || 5000;
-httpServer.listen(PORT, () => console.log(`TaskFlow API running on http://localhost:${PORT}`));
+httpServer.listen(PORT, "0.0.0.0", () => {
+  console.log(`TaskFlow API running on port ${PORT}`);
+});
